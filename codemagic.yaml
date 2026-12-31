@@ -1,0 +1,23 @@
+workflows:
+  ipa:
+    name: Build IPA
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build
+        script: |
+          set -e
+          command -v rustup || curl -sSf https://sh.rustup.rs | sh -s -- -y
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup default stable
+          rustup target add aarch64-apple-ios
+          IPHONEOS_DEPLOYMENT_TARGET=15.0 cargo build --release --target aarch64-apple-ios
+          brew install xcodegen
+          xcodegen
+          xcodebuild -project PD.xcodeproj -target PD -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO SYMROOT=$PWD/out build
+          mkdir Payload
+          cp -r out/Release-iphoneos/PD.app Payload/
+          zip -r PD-unsigned.ipa Payload
+    artifacts:
+      - PD-unsigned.ipa
